@@ -1,68 +1,48 @@
-# 隐藏桌面图标
+# Hide-App-Icon
 
-无桌面图标的 LSPosed 模块：按应用勾选隐藏桌面图标，**桌面、抽屉、文件夹、搜索中全部隐藏**；应用本身保持安装，不被禁用、不会被卸载。
+**隐藏桌面 App 图标** —— 无桌面图标的 LSPosed 模块（libxposed API 102）。勾选后点「应用」，桌面、抽屉、文件夹、搜索中的图标全部隐藏；应用本身保持安装，不被禁用或卸载。
 
-- 包名：`io.github.h1ddenadm1n.hideicon`
-- 版本：1.2（versionCode 3）
-- 模块 API：libxposed API **102**（`minApiVersion=102` / `targetApiVersion=102`，不使用 Legacy Xposed API 93）
-- 静态作用域：`com.meizu.flyme.launcher`、`com.android.launcher`
-- 实测环境：LSPosed 2.2.3，Android 10（Flyme 8）与 Android 16（ColorOS 16）
+| 下载 / 发布 | 链接 |
+| --- | --- |
+| LSPosed 模块页 | https://modules.lsposed.org/module/io.github.h1ddenadm1n.hideicon |
+| 全部版本 / Releases | https://github.com/Xposed-Modules-Repo/io.github.h1ddenadm1n.hideicon/releases |
+| 源码 | https://github.com/H1DDENADM1N/Hide-App-Icon |
 
-## 功能
-
-- 按包名隐藏应用图标，覆盖桌面工作区、抽屉、文件夹与搜索结果。
-- 勾选后需点击右下角「应用」才生效；应用后自动重启桌面进程，立即应用当前设置。
-- 取消隐藏并「应用」后，图标重新出现（由桌面重新添加，位置/页面可能变化，不保证回到原位置）。
-- 支持搜索应用名称或包名；勾选「设置」或「系统界面」时会二次确认。
-- 模块本身没有桌面图标（无 `MAIN/LAUNCHER` Activity）。
+| 项目 | 值 |
+| --- | --- |
+| 应用 ID | `io.github.h1ddenadm1n.hideicon` |
+| 版本 | 1.2（versionCode 3） |
+| libxposed API | 102（不使用 Legacy API 93） |
+| 作用域 | `com.meizu.flyme.launcher`、`com.android.launcher`（静态声明） |
+| 实测环境 | LSPosed 2.2.3，Android 10（Flyme 8）与 Android 16（ColorOS 16） |
 
 ## 打开配置页
 
-两种方式任选其一：
+- **LSPosed 模块设置**：LSPosed → 模块 → 长按「隐藏桌面图标」卡片 →「模块设置」。
+- **拨号代码**：拨号盘手动逐键输入 `*#*#44332774266#*#*`，输完最后一个 `*` 自动跳转（Intent 预填号码不触发）。
 
-1. **LSPosed 长按入口**：打开 LSPosed 管理器 → 「模块」→ 长按「隐藏桌面图标」卡片 → 选择「模块设置」。
-2. **拨号盘秘密代码**：在拨号盘**手动逐键输入** `*#*#44332774266#*#*`，输完最后一个 `*` 自动跳转，无需按拨号键。
-   - 必须手动逐键输入；用 Intent 预填号码再按拨号键不会触发。
+模块本身无桌面图标。桌面进程内也注册了同样的秘密代码接收器，即使模块 App 被强行停止，入口仍可用。
 
-## 安装与启用
+## 使用
 
-1. 安装本模块 APK。
-2. 打开 LSPosed 管理器 → 「模块」→ 找到「隐藏桌面图标」（显示 `API 102`）→ 打开「启用模块」。
-   - 作用域由 `META-INF/xposed/scope.list` 静态声明，无需手动勾选。
-3. 重启桌面或重启设备，使模块在桌面进程中加载。
-4. 通过上述任一方式打开配置页，勾选要隐藏的应用 → 点「应用」。
+1. 安装 APK，在 LSPosed 中启用模块（作用域自动生效），重启桌面。
+2. 打开配置页，搜索并勾选目标应用，点击右下角「应用」。
+3. 桌面自动重启，图标从桌面/抽屉/文件夹/搜索中消失；取消勾选并「应用」即可恢复。
 
-## 使用说明
+> 取消隐藏后图标会回到抽屉/桌面，位置/页面可能变化，不保证回到原位。勾选「设置」或「系统界面」时会二次确认；隐藏后仍可经上述入口恢复。
 
-1. 打开配置页，搜索并勾选要隐藏的应用。
-2. 点击右下角「应用」，桌面会自动重启，被勾选应用从桌面/抽屉/文件夹/搜索中消失。
-3. 需要恢复时，再次进入配置页取消勾选 → 点击「应用」。
-4. 隐藏只是让桌面不显示该应用，应用仍可正常接收通知或被其他应用拉起。
+## 原理
 
-## 注意事项
+在桌面进程 Hook framework 层 `LauncherApps.getActivityList` / `isPackageEnabled` / `isActivityEnabled` 按包名过滤，不硬编码各厂商桌面私有类。配置通过 `XposedService.getRemotePreferences("config")` 在模块 App 与桌面进程间共享；配置变化后桌面进程自行重启，无需 root（有 root 时额外 `am force-stop` 加强）。
 
-- 取消隐藏后图标会重新出现在桌面/抽屉，位置可能变化。
-- 隐藏「设置」或「系统界面」前会二次确认；隐藏后仍可通过上述两种入口回到配置页恢复。
-- 无需 root：配置变化后，桌面进程内的模块会自行重启桌面；若设备已授予 root，模块会额外尝试 `am force-stop` 作为可选加强，失败不影响生效。
-- 模块 App 被后台管控工具强行停止（stopped）时，桌面进程内注册的秘密代码接收器仍可拉起配置页。
-- Flyme 内置 HIPS 可能拦截 `adb shell am start` 直接启动配置页；使用拨号代码或 LSPosed 长按「模块设置」不受影响。
+## 构建
 
-## 更新日志
+```bash
+bash module/build_module.sh
+```
 
-### 1.2（versionCode 3）
+签名密钥从项目外读取（默认 `~/.hideicon`，可用 `HIDEICON_KEYSTORE_DIR` 指定），需包含 `release.keystore` 与 `keystore.properties`；仓库不含密钥，APK 仅通过 Releases 发布。
 
-- applicationId 改为 `io.github.h1ddenadm1n.hideicon`，满足 LSPosed 模块仓库的包名与归属校验要求。
-- 其余功能与 1.1 一致。
+## 许可
 
-### 1.1（versionCode 2）
-
-- 新增 LSPosed 模块列表长按「模块设置」入口。
-- 模块 App 内新增 `MODULE_SETTINGS` intent-filter，同时保持无桌面图标。
-
-### 1.0（versionCode 1）
-
-- 首次发布：libxposed API 102 模块，支持拨号代码进入配置、全隐藏、应用后重启桌面、取消隐藏恢复。
-
-## 反馈
-
-GitHub：[@H1DDENADM1N](https://github.com/H1DDENADM1N)
+Apache License 2.0；依赖 [libxposed](https://github.com/libxposed)。
