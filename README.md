@@ -20,6 +20,10 @@
 
 - **LSPosed 模块设置**：LSPosed → 模块 → 长按「隐藏桌面图标」卡片 →「模块设置」。
 - **拨号代码**：拨号盘手动逐键输入 `*#*#44332774266#*#*`，输完最后一个 `*` 自动跳转（Intent 预填号码不触发）。
+- **Shell（直接启动）**：`adb shell am start -n io.github.h1ddenadm1n.hideicon/.ConfigActivity`
+- **Shell（root 模拟秘密代码）**：`adb shell su -c "am broadcast -a android.telephony.action.SECRET_CODE -d android_secret_code://44332774266"`
+
+> `SECRET_CODE` 是系统受保护广播，无 root 时 `am broadcast` 会被拒绝，且命令末尾不要加 `android`；Flyme HIPS 可能拦截普通 shell `am start`，此时用 root 广播或上面两种入口。
 
 模块本身无桌面图标。桌面进程内也注册了同样的秘密代码接收器，即使模块 App 被强行停止，入口仍可用。
 
