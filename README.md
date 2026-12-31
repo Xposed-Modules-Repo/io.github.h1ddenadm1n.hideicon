@@ -44,6 +44,33 @@
 
 开关在下次点「应用」时生效；操作失败会自动回退默认行为。目前实测适配 Flyme 8 与 ColorOS 16 桌面，其他桌面可尝试。
 
+## 用 adb 勾选/取消隐藏
+
+不想在配置列表里手动查找勾选时（如批量测试、脚本控制），可用 adb 广播按包名直接控制，等效于勾选/取消勾选并点「应用」：
+
+```bash
+# 隐藏（勾选 + 应用）
+adb shell am broadcast -n io.github.h1ddenadm1n.hideicon/.TestReceiver --es pkg <包名> --es op hide
+
+# 取消隐藏（取消勾选 + 应用）
+adb shell am broadcast -n io.github.h1ddenadm1n.hideicon/.TestReceiver --es pkg <包名> --es op unhide
+
+# 查询当前隐藏总数
+adb shell am broadcast -n io.github.h1ddenadm1n.hideicon/.TestReceiver --es op state
+```
+
+结果输出在 logcat（`adb logcat -s HideIcon`），形如 `test-receiver: bin.mt.plus hide -> hidden (total 2)`。
+
+- `pkg` 每条广播只接受一个包名；`op` 为 `hide` / `unhide` / `state`（省略即 state）。
+- 广播直接更新持久化的隐藏集并立即触发桌面应用（桌面会自动重启）；模块 App 冷启动状态下也能处理（最多等待 4 秒 LSPosed 服务连接）。
+- 需要已在 LSPosed 中启用本模块。Flyme HIPS 拦截 shell 冷启动时，显式组件广播（`-n` 形式）不受影响；若仍无响应，先在拨号盘输入 `*#*#44332774266#*#*` 唤醒模块再试。
+
+另有一个等价的 Activity 入口（执行后会弹 Toast 显示结果）：
+
+```bash
+adb shell am start -n io.github.h1ddenadm1n.hideicon/.TestHarnessActivity --es pkg <包名> --es op hide
+```
+
 ## 原理
 
 在桌面进程 Hook framework 层 `LauncherApps.getActivityList` / `isPackageEnabled` / `isActivityEnabled` 按包名过滤，不硬编码各厂商桌面私有类。配置通过 `XposedService.getRemotePreferences("config")` 在模块 App 与桌面进程间共享；配置变化后桌面进程自行重启，无需 root（有 root 时额外 `am force-stop` 加强）。实验性功能由桌面进程内的布局适配层实现（直读/回写桌面 favorites、快照与原位回插），失败自动回退到默认行为。
